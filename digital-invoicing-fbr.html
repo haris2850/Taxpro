@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Digital Invoicing — FBR e-Invoice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --green-900:#01371a;--green-800:#024a24;--green-700:#056839;--green-600:#0a7d46;--green-50:#eef6f0;
+    --gold:#c2992f;--gold-soft:#f4ecd6;
+    --bg:#f4f6f3;--card:#fff;--ink:#142019;--muted:#5d6e64;--faint:#8a978f;
+    --border:#e1e8e2;--border-strong:#cdd8cf;
+    --ok:#1d8a55;--ok-bg:#e7f4ec;--err:#b23a2c;--err-bg:#fbe9e6;
+    --radius:10px;--shadow:0 1px 2px rgba(20,40,28,.04),0 4px 16px rgba(20,40,28,.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .num{font-variant-numeric:tabular-nums;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  header{background:linear-gradient(180deg,var(--green-800),var(--green-900));color:#fff;border-bottom:3px solid var(--gold);}
+  .bar{max-width:1280px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:16px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .seal{width:40px;height:40px;border-radius:50%;background:conic-gradient(from 0deg,var(--gold),#e6c969,var(--gold));display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25),inset 0 0 0 4px var(--green-900);}
+  .seal b{color:var(--green-900);font-size:15px;font-weight:800;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.05;}
+  .brand-text .name{font-weight:800;font-size:17px;letter-spacing:-.2px;}
+  .brand-text .urdu{font-family:'Noto Nastaliq Urdu',serif;font-size:12px;color:#e8d9a6;margin-top:4px;}
+  .bar-spacer{flex:1;}
+  .env{display:flex;background:rgba(255,255,255,.1);border-radius:999px;padding:3px;font-size:12px;font-weight:600;}
+  .env button{border:0;background:transparent;color:#dfe9e1;cursor:pointer;padding:6px 14px;border-radius:999px;font:inherit;font-weight:600;}
+  .env button.on{background:#fff;color:var(--green-800);}
+  .env button.on.prod{background:var(--gold);color:var(--green-900);}
+  .who{text-align:right;font-size:12px;color:#cfe0d4;}
+  .who b{display:block;color:#fff;font-size:13px;}
+
+  nav.tabs{background:var(--card);border-bottom:1px solid var(--border);}
+  .tabs-inner{max-width:1280px;margin:0 auto;padding:0 22px;display:flex;gap:2px;}
+  .tabs button{border:0;background:transparent;font:inherit;font-weight:600;color:var(--muted);padding:15px 16px 13px;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;}
+  .tabs button.on{color:var(--green-700);border-bottom-color:var(--green-700);}
+  .tabs button:hover{color:var(--ink);}
+
+  main{max-width:1280px;margin:0 auto;padding:24px 22px 60px;}
+  .grid{display:grid;grid-template-columns:1fr 388px;gap:22px;align-items:start;}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden;}
+  .card-h{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .card-h h2{margin:0;font-size:14px;font-weight:700;}
+  .card-h .step{width:22px;height:22px;border-radius:6px;background:var(--green-50);color:var(--green-700);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;}
+  .card-h .spacer{flex:1;}
+  .card-b{padding:18px;}
+
+  label.f{display:block;margin-bottom:13px;}
+  label.f>span{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+  label.f>span .req{color:var(--err);}
+  input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--border-strong);border-radius:8px;padding:9px 11px;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green-600);box-shadow:0 0 0 3px rgba(10,125,70,.13);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;}
+  @media(max-width:560px){.row2,.row3{grid-template-columns:1fr;}}
+  .hint{font-size:12px;color:var(--faint);margin:-4px 0 12px;}
+  .ntn-row{display:flex;gap:8px;}
+  .ntn-row input{flex:1;}
+  .ntn-btn{flex:none;border:1px solid var(--green-600);background:var(--green-50);color:var(--green-700);font:inherit;font-weight:600;font-size:12px;padding:0 14px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+  .ntn-btn:hover{background:var(--green-600);color:#fff;}
+  .ntn-btn:disabled{opacity:.6;cursor:wait;}
+  .reg-status{font-size:12px;font-weight:600;padding:8px 12px;border-radius:8px;margin-bottom:13px;display:flex;align-items:center;gap:8px;}
+  .reg-status.ok{background:var(--ok-bg);color:var(--ok);}
+  .reg-status.unreg{background:var(--gold-soft);color:#6b561c;border:1px solid #e7d9ac;}
+  .reg-status.err{background:var(--err-bg);color:var(--err);}
+  .reg-status.busy{background:#eef1ef;color:var(--muted);}
+  .ft-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--gold-soft);border:1px solid #e7d9ac;border-radius:8px;padding:10px 13px;margin-bottom:14px;}
+  .ft-check{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b561c;cursor:pointer;}
+  .ft-check input{width:auto;}
+  .ft-law{margin-left:auto;font-size:11px;color:#9a8242;font-weight:600;font-style:italic;}
+
+  /* item cards */
+  .item{border:1px solid var(--border);border-radius:9px;margin-bottom:12px;overflow:hidden;}
+  .item-top{display:flex;align-items:center;gap:8px;background:#fafbfa;padding:8px 12px;border-bottom:1px solid var(--border);}
+  .item-top .ix{font-weight:800;color:var(--green-700);font-size:13px;}
+  .item-top .it-tot{margin-left:auto;font-weight:700;font-size:13px;}
+  .item-top .it-tot small{color:var(--faint);font-weight:600;}
+  .del-row{border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;}
+  .del-row:hover{background:var(--err-bg);color:var(--err);}
+  .item-b{padding:14px;}
+  .adv-toggle{background:none;border:0;color:var(--green-700);font:inherit;font-weight:600;font-size:12px;cursor:pointer;padding:4px 0;}
+  .adv{display:none;border-top:1px dashed var(--border);margin-top:8px;padding-top:12px;}
+  .adv.open{display:block;}
+  .computed{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px;}
+  .computed .c{background:var(--green-50);border-radius:7px;padding:8px 10px;}
+  .computed .c span{display:block;font-size:10.5px;color:var(--muted);font-weight:600;}
+  .computed .c b{font-size:14px;}
+  .add-row{margin-top:4px;border:1px dashed var(--border-strong);background:#fff;color:var(--green-700);font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;cursor:pointer;width:100%;}
+  .add-row:hover{background:var(--green-50);border-color:var(--green-600);}
+
+  .totals{margin-top:16px;margin-left:auto;max-width:340px;}
+  .totals .line{display:flex;justify-content:space-between;padding:6px 0;color:var(--muted);font-size:13px;}
+  .totals .line.grand{border-top:2px solid var(--ink);margin-top:6px;padding-top:11px;color:var(--ink);font-weight:800;font-size:18px;}
+
+  .panel{position:sticky;top:18px;}
+  .clearance{background:linear-gradient(180deg,#fff,#fbfdfb);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+  .clearance-h{background:var(--green-900);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:9px;}
+  .clearance-h .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(194,153,47,.3);}
+  .clearance-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.3px;}
+  .clearance-b{padding:16px;}
+  .status-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;margin-bottom:13px;}
+  .status-pill.draft{background:#eef1ef;color:#5d6e64;}
+  .status-pill.ok{background:var(--ok-bg);color:var(--ok);}
+  .status-pill.err{background:var(--err-bg);color:var(--err);}
+  .json-box{background:#0d1f15;color:#cfe9d8;border-radius:8px;padding:12px;font-size:11px;line-height:1.5;max-height:240px;overflow:auto;white-space:pre;}
+  .json-box .k{color:#7fd1a0;}.json-box .s{color:#e4c98a;}.json-box .n{color:#8fc4ff;}
+  .btn{width:100%;border:0;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;padding:11px;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .btn.primary{background:var(--green-700);color:#fff;}.btn.primary:hover{background:var(--green-800);}
+  .btn.primary:disabled{background:#a9c2b3;cursor:not-allowed;}
+  .btn.ghost{background:#fff;color:var(--green-700);border:1px solid var(--border-strong);}.btn.ghost:hover{background:var(--green-50);}
+  .btn.gold{background:var(--gold);color:var(--green-900);}.btn.gold:hover{filter:brightness(.96);}
+  .field-errs{margin-top:12px;font-size:12px;background:var(--err-bg);border-radius:8px;padding:10px 12px;color:var(--err);display:none;}
+  .field-errs li{margin-bottom:4px;list-style:none;}
+  .field-errs .code{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11px;background:#fff;padding:1px 5px;border-radius:4px;margin-right:6px;}
+
+  .cleared{text-align:center;}
+  .cleared .stamp{display:inline-block;border:2.5px solid var(--ok);color:var(--ok);font-weight:800;letter-spacing:1.5px;font-size:12px;padding:6px 14px;border-radius:6px;transform:rotate(-5deg);margin-bottom:12px;}
+  #qrcode{display:inline-block;padding:10px;background:#fff;border:1px solid var(--border);border-radius:10px;}
+  .kv{text-align:left;margin-top:14px;font-size:12px;}
+  .kv div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--border);}
+  .kv div span:first-child{color:var(--muted);}
+  .kv div span:last-child{font-weight:600;text-align:right;word-break:break-all;}
+
+  .note{background:var(--gold-soft);border:1px solid #e7d9ac;color:#6b561c;font-size:12px;padding:10px 13px;border-radius:8px;margin-top:16px;display:flex;gap:9px;}
+  .note svg{flex:none;width:16px;height:16px;margin-top:1px;}
+
+  .list-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .list-h h1{font-size:20px;margin:0;font-weight:800;}
+  table.ledger{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+  table.ledger th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--faint);padding:12px 16px;background:#fafbfa;border-bottom:1px solid var(--border);}
+  table.ledger td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:13px;}
+  table.ledger tr:last-child td{border-bottom:0;}
+  table.ledger tr.clickable:hover{background:var(--green-50);cursor:pointer;}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;}
+  .badge.ok{background:var(--ok-bg);color:var(--ok);}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted);}
+
+  /* dashboard */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;}
+  .stat .n{font-size:30px;font-weight:800;}
+  .stat .l{font-size:12px;color:var(--muted);font-weight:600;}
+  .chart-bars{display:flex;align-items:flex-end;gap:10px;height:200px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .chart-bars .b{flex:1;background:var(--green-600);border-radius:5px 5px 0 0;min-height:3px;position:relative;}
+  .chart-bars .b span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:10px;font-weight:600;color:var(--muted);}
+  .chart-x{display:flex;gap:10px;margin-top:6px;}
+  .chart-x div{flex:1;text-align:center;font-size:10px;color:var(--faint);}
+  .seg{display:inline-flex;background:#eef1ef;border-radius:8px;padding:3px;gap:2px;}
+  .seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;}
+  .seg button.on{background:#fff;color:var(--green-700);box-shadow:var(--shadow);}
+
+  @media print{
+    header,nav.tabs,.panel,.add-row,.no-print,.adv-toggle{display:none !important;}
+    body{background:#fff;}main{max-width:none;padding:0;}.grid{grid-template-columns:1fr;}
+    .card{box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <div class="seal"><b>DI</b></div>
+      <div class="brand-text"><span class="name">Digital&nbsp;Invoicing</span><span class="urdu">ڈیجیٹل انوائسنگ</span></div>
+    </div>
+    <div class="bar-spacer"></div>
+    <div class="env" title="Routing is determined by your token; this mirrors FBR sandbox/production">
+      <button id="envSandbox" class="on" onclick="setEnv('sandbox')">Sandbox</button>
+      <button id="envProd" onclick="setEnv('production')">Production</button>
+    </div>
+    <div class="who"><b id="whoName">Set up seller →</b><span id="whoNtn">No NTN</span></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-inner">
+    <button id="tabCreate" class="on" onclick="showTab('create')">Create invoice</button>
+    <button id="tabList" onclick="showTab('list')">Invoices</button>
+    <button id="tabDash" onclick="showTab('dash')">Dashboard</button>
+    <button id="tabSettings" onclick="showTab('settings')">Seller profile</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ============ CREATE ============ -->
+  <div id="view-create">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="card-h"><span class="step">1</span><h2>Invoice details</h2></div>
+          <div class="card-b">
+            <div class="row3">
+              <label class="f"><span>Invoice type <i class="req">*</i></span>
+                <select id="invoiceType" onchange="onTypeChange()"><option>Sale Invoice</option><option>Debit Note</option></select>
+              </label>
+              <label class="f"><span>Invoice date <i class="req">*</i></span><input type="date" id="invoiceDate" onchange="buildPreview()"></label>
+              <label class="f" id="refWrap"><span>Original invoice ref. no.</span><input type="text" id="invoiceRefNo" placeholder="e.g. 7327556DI174..." oninput="buildPreview()"></label>
+            </div>
+            <label class="f" id="scenarioWrap" style="margin-bottom:0;"><span>Scenario ID <span style="color:var(--faint)">(required in Sandbox)</span></span>
+              <select id="scenarioId" onchange="onScenarioChange()"></select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">2</span><h2>Buyer</h2></div>
+          <div class="card-b">
+            <div class="row2">
+              <label class="f"><span>Registration type <i class="req">*</i></span>
+                <select id="buyerRegType" onchange="onBuyerRegChange(true)"><option>Registered</option><option>Unregistered</option></select>
+              </label>
+              <label class="f"><span>Buyer NTN / CNIC <span id="buyerNtnReq" class="req">*</span></span>
+                <div class="ntn-row">
+                  <input type="text" id="buyerNTNCNIC" placeholder="7-digit NTN or 13-digit CNIC" oninput="onNtnInput()">
+                  <button type="button" class="ntn-btn" id="ntnCheckBtn" onclick="checkRegistration()">Check NTN</button>
+                </div>
+              </label>
+            </div>
+            <div id="regStatus" class="reg-status" style="display:none"></div>
+            <label class="f"><span>Business name <i class="req">*</i></span><input type="text" id="buyerBusinessName" placeholder="Buyer company / individual" oninput="buildPreview()"></label>
+            <div class="row2">
+              <label class="f"><span>Province <i class="req">*</i></span><select id="buyerProvince" onchange="buildPreview()"></select></label>
+              <label class="f" style="margin-bottom:0;"><span>Address</span><input type="text" id="buyerAddress" placeholder="Buyer address" oninput="buildPreview()"></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><span class="step">3</span><h2>Line items</h2><span class="spacer"></span></div>
+          <div class="card-b">
+            <div id="ftBanner" class="ft-banner" style="display:none">
+              <label class="ft-check"><input type="checkbox" id="autoFT" checked onchange="applyFurtherTax()"> Apply <b>4% further tax</b> on supplies to this unregistered buyer</label>
+              <span class="ft-law">Sales Tax Act 1990, s.3(1A)</span>
+            </div>
+            <div id="itemList"></div>
+            <button class="add-row" onclick="addItem()">+ Add item</button>
+            <div class="totals">
+              <div class="line"><span>Value excl. sales tax</span><span class="num" id="tValue">0.00</span></div>
+              <div class="line"><span>Sales tax / FED (ST mode)</span><span class="num" id="tTax">0.00</span></div>
+              <div class="line"><span>Further + extra tax</span><span class="num" id="tOther">0.00</span></div>
+              <div class="line"><span>Less: ST withheld at source</span><span class="num" id="tWh">0.00</span></div>
+              <div class="line grand"><span>Invoice total (PKR)</span><span class="num" id="tGrand">0.00</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="clearance">
+          <div class="clearance-h"><span class="dot"></span><h2>FBR DIGITAL INVOICING</h2></div>
+          <div class="clearance-b" id="clearanceBody">
+            <span class="status-pill draft" id="statusPill">● Draft — not submitted</span>
+            <div class="json-box mono" id="jsonPreview"></div>
+            <ul class="field-errs" id="fieldErrs"></ul>
+            <button class="btn ghost" id="validateBtn" onclick="run('validate')">Validate (dry run)</button>
+            <button class="btn primary" id="submitBtn" onclick="run('post')">Submit &amp; get invoice no.</button>
+            <button class="btn ghost" onclick="resetForm()" style="margin-top:6px;">Clear form</button>
+          </div>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>Demo mode validates against the documented DI error codes and issues a mock IRN. Add your 5-year token in Seller profile to go live (FBR blocks browser CORS — route <b>postToFBR()</b> through your backend).</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LIST ============ -->
+  <div id="view-list" style="display:none">
+    <div class="list-h"><h1>Invoices</h1><button class="btn primary" style="width:auto;margin:0;padding:10px 18px;" onclick="showTab('create')">+ New invoice</button></div>
+    <div id="ledgerWrap"></div>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="view-dash" style="display:none">
+    <div class="list-h"><h1>Summary dashboard</h1>
+      <div class="seg" id="periodSeg">
+        <button class="on" onclick="setPeriod('daily')">Daily</button>
+        <button onclick="setPeriod('monthly')">Monthly</button>
+        <button onclick="setPeriod('quarterly')">Quarterly</button>
+        <button onclick="setPeriod('yearly')">Yearly</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n num" id="dTotal">0</div><div class="l">Total invoices</div></div>
+      <div class="stat"><div class="n num" id="dSale">0</div><div class="l">Sale invoices</div></div>
+      <div class="stat"><div class="n num" id="dDebit">0</div><div class="l">Debit notes</div></div>
+    </div>
+    <div class="card"><div class="card-h"><h2>Total value of all invoices (PKR)</h2></div>
+      <div class="card-b"><div class="chart-bars" id="chartBars"></div><div class="chart-x" id="chartX"></div></div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="view-settings" style="display:none">
+    <div style="max-width:660px;margin:0 auto;">
+      <div class="card"><div class="card-h"><h2>Seller profile</h2></div>
+        <div class="card-b">
+          <p class="hint">Attached to every invoice as the seller. Stored on this device only.</p>
+          <div class="row2">
+            <label class="f"><span>Seller NTN / CNIC <i class="req">*</i></span><input type="text" id="sellerNTNCNIC" placeholder="7-digit NTN or 13-digit CNIC"></label>
+            <label class="f"><span>Province <i class="req">*</i></span><select id="sellerProvince"></select></label>
+          </div>
+          <label class="f"><span>Business name <i class="req">*</i></span><input type="text" id="sellerBusinessName" placeholder="Registered business name"></label>
+          <label class="f"><span>Address</span><input type="text" id="sellerAddress" placeholder="Registered address"></label>
+          <label class="f" style="margin-bottom:0;"><span>Business activity / sector <span style="color:var(--faint)">(governs applicable scenarios)</span></span>
+            <select id="sellerActivity" onchange="filterScenarios()"></select>
+          </label>
+        </div>
+      </div>
+      <div class="card"><div class="card-h"><h2>FBR connection</h2></div>
+        <div class="card-b">
+          <p class="hint">Stored locally for going live. Leave the token blank to stay in demo mode.</p>
+          <label class="f"><span>Bearer token (5-year PRAL/IRIS token)</span><input type="password" id="fbrToken" placeholder="••••••••"></label>
+          <div class="row2" style="margin-bottom:0;">
+            <label class="f" style="margin-bottom:0;"><span>Post URL</span><input type="text" id="fbrPostUrl" value="https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata"></label>
+            <label class="f" style="margin-bottom:0;"><span>Validate URL</span><input type="text" id="fbrValidateUrl" value="https://gw.fbr.gov.pk/di_data/v1/di/validateinvoicedata"></label>
+          </div>
+        </div>
+      </div>
+      <button class="btn primary" style="max-width:200px;" onclick="saveSeller()">Save profile</button>
+      <span id="savedMsg" style="margin-left:14px;color:var(--ok);font-weight:600;font-size:13px;"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ===== persistent storage (Claude artifact storage + in-memory fallback) ===== */
+const mem={};
+const store={
+  async get(k){try{const r=await window.storage.get(k);return r?r.value:(mem[k]??null);}catch{return mem[k]??null;}},
+  async set(k,v){mem[k]=v;try{await window.storage.set(k,v);}catch{}},
+  async list(p){try{const r=await window.storage.list(p);if(r&&r.keys)return r.keys;}catch{}return Object.keys(mem).filter(k=>k.startsWith(p));}
+};
+
+/* ===== reference data (from DI API spec v1.12) ===== */
+const PROVINCES=[ // stateProvinceDesc used in JSON; code from provinces reference API
+  {c:7,d:"Punjab"},{c:8,d:"Sindh"},{c:6,d:"Khyber Pakhtunkhwa"},{c:2,d:"Balochistan"},
+  {c:5,d:"Capital Territory"},{c:9,d:"Gilgit Baltistan"},{c:4,d:"Azad Jammu and Kashmir"}
+];
+const UOMS=["Numbers, pieces, units","KG","Litre","Metre","Square Metre","KWH","Bill of quantities","Carton","Dozen","Pair","Set","Ton","Bag","Hour","Service"];
+const RATES=["18%","17%","16%","15%","14%","13%","10%","8%","5%","4%","3%","2%","1%","0%","Exempt"];
+const SALE_TYPES=[
+  "Goods at standard rate (default)","Goods at Reduced Rate","Exempt Goods","Goods at zero-rate",
+  "3rd Schedule Goods","Steel Melting and re-rolling","Ship breaking","Cotton Ginners",
+  "Telecommunication services","Toll Manufacturing","Petroleum Products","Electricity Supply to Retailers",
+  "Gas to CNG stations","Mobile Phones","Processing/ Conversion of Goods","Goods (FED in ST Mode)",
+  "Services (FED in ST Mode)","Services","Electric Vehicle","Cement /Concrete Block","Potassium Chlorate",
+  "CNG Sales","Goods as per SRO.297(|)/2023","Non-Adjustable Supplies"
+];
+// scenarioId -> {desc, saleType, rate}
+const SCENARIOS={
+  SN001:["Goods at standard rate to registered buyers","Goods at standard rate (default)","18%"],
+  SN002:["Goods at standard rate to unregistered buyers","Goods at standard rate (default)","18%"],
+  SN003:["Sale of Steel (Melted and Re-Rolled)","Steel Melting and re-rolling","18%"],
+  SN004:["Sale by Ship Breakers","Ship breaking","18%"],
+  SN005:["Reduced rate sale","Goods at Reduced Rate","1%"],
+  SN006:["Exempt goods sale","Exempt Goods","Exempt"],
+  SN007:["Zero rated sale","Goods at zero-rate","0%"],
+  SN008:["Sale of 3rd schedule goods","3rd Schedule Goods","18%"],
+  SN009:["Cotton Spinners purchase from Cotton Ginners (Textile)","Cotton Ginners","18%"],
+  SN010:["Telecom services rendered or provided","Telecommunication services","19.5%"],
+  SN011:["Toll Manufacturing sale by Steel sector","Toll Manufacturing","18%"],
+  SN012:["Sale of Petroleum products","Petroleum Products","18%"],
+  SN013:["Electricity Supply to Retailers","Electricity Supply to Retailers","18%"],
+  SN014:["Sale of Gas to CNG stations","Gas to CNG stations","18%"],
+  SN015:["Sale of mobile phones","Mobile Phones","18%"],
+  SN016:["Processing / Conversion of Goods","Processing/ Conversion of Goods","18%"],
+  SN017:["Sale of Goods where FED is charged in ST mode","Goods (FED in ST Mode)","18%"],
+  SN018:["Services where FED is charged in ST mode","Services (FED in ST Mode)","18%"],
+  SN019:["Services rendered or provided","Services","16%"],
+  SN020:["Sale of Electric Vehicles","Electric Vehicle","1%"],
+  SN021:["Sale of Cement /Concrete Block","Cement /Concrete Block","18%"],
+  SN022:["Sale of Potassium Chlorate","Potassium Chlorate","18%"],
+  SN023:["Sale of CNG","CNG Sales","18%"],
+  SN024:["Goods listed in SRO 297(1)/2023","Goods as per SRO.297(|)/2023","18%"],
+  SN025:["Drugs at fixed ST rate (8th Sch. serial 81)","Non-Adjustable Supplies","18%"],
+  SN026:["Sale to End Consumer by retailers","Goods at standard rate (default)","18%"],
+  SN027:["Sale to End Consumer by retailers","3rd Schedule Goods","18%"],
+  SN028:["Sale to End Consumer by retailers","Goods at Reduced Rate","1%"]
+};
+// business activity/sector -> applicable scenarios (section 10)
+const ACTIVITIES={
+  "Manufacturer — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Manufacturer — Steel":["SN003","SN004","SN011"],
+  "Manufacturer — FMCG":["SN001","SN002","SN005","SN006","SN007","SN008","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Manufacturer — Textile":["SN001","SN002","SN005","SN006","SN007","SN009","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Manufacturer — Telecom":["SN001","SN002","SN005","SN006","SN007","SN010","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Manufacturer — Pharmaceuticals":["SN001","SN002","SN005","SN006","SN007","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Importer — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Distributor — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN008","SN015","SN016","SN017","SN021","SN022","SN024","SN026","SN027","SN028"],
+  "Wholesaler — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN008","SN015","SN016","SN017","SN021","SN022","SN024","SN026","SN027","SN028"],
+  "Retailer — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN008","SN015","SN016","SN017","SN021","SN022","SN024","SN026","SN027","SN028"],
+  "Service Provider — Services":["SN018","SN019"],
+  "Exporter — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN015","SN016","SN017","SN021","SN022","SN024"],
+  "Other — All Other Sectors":["SN001","SN002","SN005","SN006","SN007","SN015","SN016","SN017","SN021","SN022","SN024"]
+};
+
+let env='sandbox', seller={}, items=[], cleared=null, period='daily';
+const FURTHER_TAX_RATE=0.04; // 4% on supplies to unregistered persons — Sales Tax Act 1990, s.3(1A)
+
+/* ===== init ===== */
+(async function(){
+  fillProv('buyerProvince'); fillProv('sellerProvince');
+  document.getElementById('sellerActivity').innerHTML=Object.keys(ACTIVITIES).map(a=>`<option>${a}</option>`).join('');
+  document.getElementById('invoiceDate').value=new Date().toISOString().slice(0,10);
+  seller=(await store.get('seller:profile'))||{};
+  ['sellerNTNCNIC','sellerBusinessName','sellerProvince','sellerAddress','fbrToken','fbrPostUrl','fbrValidateUrl','sellerActivity'].forEach(id=>{
+    if(document.getElementById(id)&&seller[id]) document.getElementById(id).value=seller[id];
+  });
+  filterScenarios(); refreshWho(); addItem();
+})();
+function fillProv(id){document.getElementById(id).innerHTML=PROVINCES.map(p=>`<option>${p.d}</option>`).join('');}
+function refreshWho(){
+  document.getElementById('whoName').textContent=seller.sellerBusinessName||'Set up seller →';
+  document.getElementById('whoNtn').textContent=seller.sellerNTNCNIC?('NTN '+seller.sellerNTNCNIC):'No NTN';
+}
+function filterScenarios(){
+  const act=document.getElementById('sellerActivity').value||"Manufacturer — All Other Sectors";
+  const list=ACTIVITIES[act]||Object.keys(SCENARIOS);
+  const sel=document.getElementById('scenarioId');
+  sel.innerHTML='<option value="">— select scenario —</option>'+list.map(s=>`<option value="${s}">${s} — ${SCENARIOS[s][0]}</option>`).join('');
+}
+
+/* ===== tabs / env ===== */
+function showTab(t){
+  ['create','list','dash','settings'].forEach(x=>{
+    document.getElementById('view-'+x).style.display=(x===t)?'':'none';
+    document.getElementById('tab'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===t);
+  });
+  if(t==='list')renderLedger(); if(t==='dash')renderDash();
+}
+function setEnv(e){
+  env=e;
+  document.getElementById('envSandbox').classList.toggle('on',e==='sandbox');
+  const p=document.getElementById('envProd');p.classList.toggle('on',e==='production');p.classList.toggle('prod',e==='production');
+  document.getElementById('scenarioWrap').style.opacity=e==='sandbox'?'1':'.45';
+  buildPreview();
+}
+function onTypeChange(){
+  document.getElementById('refWrap').style.opacity=document.getElementById('invoiceType').value==='Debit Note'?'1':'.5';
+  buildPreview();
+}
+function onBuyerRegChange(userChanged){
+  const unreg=document.getElementById('buyerRegType').value==='Unregistered';
+  document.getElementById('buyerNtnReq').style.display=unreg?'none':'';
+  document.getElementById('ftBanner').style.display=unreg?'flex':'none';
+  if(userChanged){clearRegStatus();}            // manual override clears the lookup badge
+  applyFurtherTax();
+  buildPreview();
+}
+
+/* ===== NTN registration-status plugin =====
+   Live: routes through the backend proxy -> FBR Get_Reg_Type (CORS-safe).
+   Demo: simulates a result from the number itself so you can test the flow. */
+function onNtnInput(){clearRegStatus();buildPreview();}
+function clearRegStatus(){const el=document.getElementById('regStatus');el.style.display='none';el.className='reg-status';}
+function setRegStatus(cls,html){const el=document.getElementById('regStatus');el.className='reg-status '+cls;el.innerHTML=html;el.style.display='flex';}
+
+async function checkRegistration(){
+  const ntn=document.getElementById('buyerNTNCNIC').value.trim();
+  const btn=document.getElementById('ntnCheckBtn');
+  if(!/^(\d{7}|\d{13})$/.test(ntn)){
+    setRegStatus('err','✕ Enter a valid 7-digit NTN or 13-digit CNIC first.');return;
+  }
+  btn.disabled=true;btn.textContent='Checking…';
+  setRegStatus('busy','◌ Checking registration status with FBR…');
+  let result;
+  try{ result=await lookupRegType(ntn); }
+  catch(e){ result={ok:false,error:String(e)}; }
+  btn.disabled=false;btn.textContent='Check NTN';
+
+  if(!result.ok){ setRegStatus('err','✕ '+esc(result.error||'Lookup failed.')); return; }
+  const reg=/^reg/i.test(result.type); // "Registered" vs "unregistered"
+  document.getElementById('buyerRegType').value=reg?'Registered':'Unregistered';
+  onBuyerRegChange(false);
+  if(reg){
+    setRegStatus('ok',`✓ <b>${esc(ntn)}</b> is <b>Registered</b> for sales tax — no further tax due.`);
+  }else{
+    setRegStatus('unreg',`⚠ <b>${esc(ntn)}</b> is <b>Unregistered</b> — 4% further tax applied per Sales Tax Act 1990, s.3(1A).`);
+  }
+}
+
+async function lookupRegType(ntn){
+  // Live mode: call your proxy (which calls FBR Get_Reg_Type). Active when a token + /api/ proxy URL are set.
+  if(seller.fbrToken && /\/api\//.test(seller.fbrPostUrl||'')){
+    try{
+      const base=(seller.fbrPostUrl||'').replace(/\/api\/.*$/,'');
+      const res=await fetch(base+'/api/reg-type',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({registrationNo:ntn})});
+      const j=await res.json();
+      const type=j.REGISTRATION_TYPE||j.registration_type||'';
+      if(type) return {ok:true,type};
+      return {ok:false,error:'FBR did not return a registration type.'};
+    }catch(e){ return {ok:false,error:'Proxy/FBR unreachable — '+e.message}; }
+  }
+  // Demo: deterministic from the number (last digit even = Registered, odd = Unregistered).
+  await wait(700);
+  const even=Number(ntn[ntn.length-1])%2===0;
+  return {ok:true,type:even?'Registered':'unregistered'};
+}
+
+/* ===== auto 4% further tax on unregistered supplies ===== */
+function ftActive(){
+  return document.getElementById('buyerRegType').value==='Unregistered'
+      && document.getElementById('autoFT').checked;
+}
+function applyFurtherTax(){
+  const on=ftActive();
+  items.forEach(it=>{
+    if(on){const value=Math.max(0,(parseFloat(it.qty)||0)*(parseFloat(it.price)||0)-(parseFloat(it.discount)||0));it.furtherTax=r2(value*FURTHER_TAX_RATE);}
+    else if(it._ftAuto){it.furtherTax=0;}          // clear only auto-set values
+    it._ftAuto=on;
+  });
+  renderItems();
+}
+function onScenarioChange(){
+  const s=SCENARIOS[document.getElementById('scenarioId').value];
+  if(s&&items.length){items.forEach(it=>{it.saleType=s[1];it.rate=s[2];});renderItems();}
+  buildPreview();
+}
+
+/* ===== items ===== */
+function blankItem(){return{id:'it'+Date.now()+Math.floor(Math.random()*999),hsCode:'',desc:'',saleType:'Goods at standard rate (default)',uom:UOMS[0],qty:1,price:0,rate:'18%',discount:0,furtherTax:0,extraTax:0,fedPayable:0,stWithheld:0,fixedValue:0,sroSchedule:'',sroItemSerial:''};}
+function addItem(){items.push(blankItem());if(typeof ftActive==='function'&&ftActive())applyFurtherTax();else renderItems();}
+function delItem(id){items=items.filter(i=>i.id!==id);if(!items.length)addItem();else renderItems();}
+function rateNum(r){if(!r||/exempt/i.test(r))return 0;return (parseFloat(r)||0)/100;}
+function calc(it){
+  const value=Math.max(0,(parseFloat(it.qty)||0)*(parseFloat(it.price)||0)-(parseFloat(it.discount)||0));
+  const tax=value*rateNum(it.rate);
+  const ft=parseFloat(it.furtherTax)||0, et=parseFloat(it.extraTax)||0, fed=parseFloat(it.fedPayable)||0, wh=parseFloat(it.stWithheld)||0;
+  return{value,tax,ft,et,fed,wh,total:value+tax+ft+et+fed};
+}
+function renderItems(){
+  const box=document.getElementById('itemList');box.innerHTML='';
+  items.forEach((it,i)=>{
+    const c=calc(it);
+    const d=document.createElement('div');d.className='item';
+    d.innerHTML=`
+      <div class="item-top">
+        <span class="ix">Item ${i+1}</span>
+        <span class="it-tot">PKR <span class="num">${fmt(c.total)}</span> <small>incl. tax</small></span>
+        <button class="del-row" onclick="delItem('${it.id}')" title="Remove">×</button>
+      </div>
+      <div class="item-b">
+        <div class="row2">
+          <label class="f"><span>HS code <i class="req">*</i></span><input value="${esc(it.hsCode)}" placeholder="0101.2100" oninput="upd('${it.id}','hsCode',this.value)"></label>
+          <label class="f"><span>Product / service description <i class="req">*</i></span><input value="${esc(it.desc)}" placeholder="Description" oninput="upd('${it.id}','desc',this.value)"></label>
+        </div>
+        <div class="row2">
+          <label class="f"><span>Sale type <i class="req">*</i></span><select onchange="upd('${it.id}','saleType',this.value)">${SALE_TYPES.map(s=>`<option ${s===it.saleType?'selected':''}>${s}</option>`).join('')}</select></label>
+          <label class="f"><span>Unit of measure <i class="req">*</i></span><select onchange="upd('${it.id}','uom',this.value)">${UOMS.map(u=>`<option ${u===it.uom?'selected':''}>${u}</option>`).join('')}</select></label>
+        </div>
+        <div class="row3">
+          <label class="f"><span>Quantity <i class="req">*</i></span><input class="num" type="number" min="0" step="any" value="${it.qty}" oninput="upd('${it.id}','qty',this.value)"></label>
+          <label class="f"><span>Unit price (excl. ST)</span><input class="num" type="number" min="0" step="any" value="${it.price}" oninput="upd('${it.id}','price',this.value)"></label>
+          <label class="f"><span>Rate <i class="req">*</i></span><select onchange="upd('${it.id}','rate',this.value)">${RATES.map(r=>`<option ${r===it.rate?'selected':''}>${r}</option>`).join('')}</select></label>
+        </div>
+        <button class="adv-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.textContent=this.nextElementSibling.classList.contains('open')?'− Fewer fields':'+ More fields (discount, withholding, FED, SRO)'">+ More fields (discount, withholding, FED, SRO)</button>
+        <div class="adv">
+          <div class="row3">
+            <label class="f"><span>Discount</span><input class="num" type="number" min="0" step="any" value="${it.discount}" oninput="upd('${it.id}','discount',this.value)"></label>
+            <label class="f"><span>Further tax${ftActive()?' <span style="color:var(--green-700)">· auto 4%</span>':''}</span><input class="num" type="number" min="0" step="any" value="${it.furtherTax}" ${ftActive()?'readonly title="Auto-set to 4% for unregistered buyer (Sales Tax Act 1990, s.3(1A)). Uncheck the banner to edit."':''} oninput="upd('${it.id}','furtherTax',this.value)"></label>
+            <label class="f"><span>Extra tax</span><input class="num" type="number" min="0" step="any" value="${it.extraTax}" oninput="upd('${it.id}','extraTax',this.value)"></label>
+          </div>
+          <div class="row3">
+            <label class="f"><span>FED payable</span><input class="num" type="number" min="0" step="any" value="${it.fedPayable}" oninput="upd('${it.id}','fedPayable',this.value)"></label>
+            <label class="f"><span>ST withheld at source</span><input class="num" type="number" min="0" step="any" value="${it.stWithheld}" oninput="upd('${it.id}','stWithheld',this.value)"></label>
+            <label class="f"><span>Fixed/notified or retail price</span><input class="num" type="number" min="0" step="any" value="${it.fixedValue}" oninput="upd('${it.id}','fixedValue',this.value)"></label>
+          </div>
+          <div class="row2">
+            <label class="f" style="margin-bottom:0;"><span>SRO / schedule no.</span><input value="${esc(it.sroSchedule)}" placeholder="e.g. SRO123" oninput="upd('${it.id}','sroSchedule',this.value)"></label>
+            <label class="f" style="margin-bottom:0;"><span>SRO item serial no.</span><input value="${esc(it.sroItemSerial)}" oninput="upd('${it.id}','sroItemSerial',this.value)"></label>
+          </div>
+        </div>
+        <div class="computed">
+          <div class="c"><span>Value excl. ST</span><b class="num">${fmt(c.value)}</b></div>
+          <div class="c"><span>Sales tax</span><b class="num">${fmt(c.tax)}</b></div>
+          <div class="c"><span>Total value</span><b class="num">${fmt(c.total)}</b></div>
+        </div>
+      </div>`;
+    box.appendChild(d);
+  });
+  recalc();
+}
+function upd(id,k,v){
+  const it=items.find(i=>i.id===id);if(!it)return;
+  it[k]=['qty','price','discount','furtherTax','extraTax','fedPayable','stWithheld','fixedValue'].includes(k)?(parseFloat(v)||0):v;
+  // recompute auto 4% further tax when the taxable value changes for an unregistered buyer
+  if(ftActive()&&['qty','price','discount'].includes(k)){
+    const value=Math.max(0,(parseFloat(it.qty)||0)*(parseFloat(it.price)||0)-(parseFloat(it.discount)||0));
+    it.furtherTax=r2(value*FURTHER_TAX_RATE);it._ftAuto=true;
+  }
+  // update only computed cells + totals, don't re-render (keeps focus)
+  const idx=items.findIndex(i=>i.id===id),node=document.getElementById('itemList').children[idx];
+  if(node){const c=calc(it);
+    node.querySelector('.it-tot .num').textContent=fmt(c.total);
+    const cc=node.querySelectorAll('.computed b');cc[0].textContent=fmt(c.value);cc[1].textContent=fmt(c.tax);cc[2].textContent=fmt(c.total);
+    const ftInput=node.querySelector('.adv .row3 label:nth-child(2) input');if(ftInput&&ftInput.readOnly)ftInput.value=it.furtherTax;
+  }
+  recalc();
+}
+function totals(){return items.reduce((a,it)=>{const c=calc(it);a.value+=c.value;a.tax+=c.tax;a.other+=c.ft+c.et;a.wh+=c.wh;a.total+=c.total;return a;},{value:0,tax:0,other:0,wh:0,total:0});}
+function recalc(){const t=totals();
+  document.getElementById('tValue').textContent=fmt(t.value);
+  document.getElementById('tTax').textContent=fmt(t.tax);
+  document.getElementById('tOther').textContent=fmt(t.other);
+  document.getElementById('tWh').textContent=fmt(t.wh);
+  document.getElementById('tGrand').textContent=fmt(t.total);
+  buildPreview();
+}
+
+/* ===== build FBR payload (exact schema) ===== */
+function payload(){
+  const g=id=>document.getElementById(id).value;
+  const obj={
+    invoiceType:g('invoiceType'),
+    invoiceDate:g('invoiceDate'),
+    sellerNTNCNIC:seller.sellerNTNCNIC||'',
+    sellerBusinessName:seller.sellerBusinessName||'',
+    sellerProvince:seller.sellerProvince||'',
+    sellerAddress:seller.sellerAddress||'',
+    buyerNTNCNIC:g('buyerNTNCNIC'),
+    buyerBusinessName:g('buyerBusinessName'),
+    buyerProvince:g('buyerProvince'),
+    buyerAddress:g('buyerAddress'),
+    buyerRegistrationType:g('buyerRegType'),
+    invoiceRefNo:g('invoiceRefNo'),
+    items:items.map(it=>{const c=calc(it);return{
+      hsCode:it.hsCode,productDescription:it.desc,rate:it.rate,uoM:it.uom,
+      quantity:Number(it.qty)||0,totalValues:r2(c.total),valueSalesExcludingST:r2(c.value),
+      fixedNotifiedValueOrRetailPrice:r2(it.fixedValue),salesTaxApplicable:r2(c.tax),
+      salesTaxWithheldAtSource:r2(c.wh),extraTax:r2(c.et),furtherTax:r2(c.ft),
+      sroScheduleNo:it.sroSchedule,fedPayable:r2(c.fed),discount:r2(it.discount),
+      saleType:it.saleType,sroItemSerialNo:it.sroItemSerial};})
+  };
+  if(env==='sandbox') obj.scenarioId=g('scenarioId');
+  return obj;
+}
+function buildPreview(){document.getElementById('jsonPreview').innerHTML=colorJson(payload());}
+function colorJson(o){return esc(JSON.stringify(o,null,2))
+  .replace(/&quot;([^&]+?)&quot;:/g,'<span class="k">&quot;$1&quot;</span>:')
+  .replace(/: &quot;([^&]*?)&quot;/g,': <span class="s">&quot;$1&quot;</span>')
+  .replace(/: (-?\d+\.?\d*)/g,': <span class="n">$1</span>');}
+
+/* ===== validation engine (documented DI error codes) ===== */
+function validateInvoice(){
+  const p=payload(),errs=[];const add=(code,msg)=>errs.push({code,msg});
+  if(!/^(\d{7}|\d{13})$/.test(p.sellerNTNCNIC)) add('0401','Seller NTN/CNIC must be 7 (NTN) or 13 (CNIC) digits — set it in Seller profile.');
+  if(!p.sellerBusinessName) add('0001','Seller business name missing — set it in Seller profile.');
+  if(!p.invoiceType) add('0011','Provide invoice type.');
+  if(!p.invoiceDate) add('0042','Provide invoice date.');
+  else if(!/^\d{4}-\d{2}-\d{2}$/.test(p.invoiceDate)) add('0113','Provide date in YYYY-MM-DD format.');
+  if(p.buyerRegistrationType==='Registered'&&!/^(\d{7}|\d{13})$/.test(p.buyerNTNCNIC)) add('0002','Buyer registration must be 13-digit CNIC or 7-digit NTN.');
+  if(!p.buyerBusinessName) add('0010','Provide buyer name.');
+  if(!p.buyerRegistrationType) add('0012','Provide buyer registration type.');
+  if(p.sellerNTNCNIC&&p.sellerNTNCNIC===p.buyerNTNCNIC) add('0058','Self-invoicing not allowed (buyer and seller are the same).');
+  if(p.invoiceType==='Debit Note'&&!p.invoiceRefNo) add('0026','Invoice reference no. is required for a debit note.');
+  if(env==='sandbox'&&!p.scenarioId) add('—','Scenario ID is required in Sandbox.');
+  if(!p.items.length) add('0041','Add at least one line item.');
+  const itemStatuses=p.items.map((it,i)=>{
+    const e=[];
+    if(!it.hsCode) e.push(['0019','Please provide HS Code.']);
+    if(!it.saleType) e.push(['0013','Provide valid sale type.']);
+    if(!it.rate) e.push(['0046','Provide rate.']);
+    if(!it.productDescription) e.push(['—','Provide product description.']);
+    if((it.quantity||0)<=0||(it.valueSalesExcludingST||0)<=0) e.push(['0021','Provide Value of Sales Excl. ST / Quantity.']);
+    if(it.valueSalesExcludingST>20000&&/(^|[^0-9])5%/.test(it.rate)) e.push(['0079','If Value of Sales Excl. ST > 20,000, rate 5% is not allowed.']);
+    if(it.salesTaxWithheldAtSource>0&&it.salesTaxWithheldAtSource!==it.salesTaxApplicable) e.push(['0008','ST withheld at source must be zero or equal to sales tax.']);
+    e.forEach(x=>add(x[0],`Item ${i+1}: ${x[1]}`));
+    return{itemSNo:String(i+1),ok:e.length===0,err:e[0]||null};
+  });
+  return{errs,itemStatuses,valid:errs.length===0};
+}
+
+/* ===== run validate / post ===== */
+async function run(mode){
+  const v=validateInvoice(),pill=document.getElementById('statusPill'),box=document.getElementById('fieldErrs');
+  if(!v.valid){
+    box.style.display='block';
+    box.innerHTML=v.errs.map(e=>`<li><span class="code">${esc(e.code)}</span>${esc(e.msg)}</li>`).join('');
+    pill.className='status-pill err';pill.textContent='● Validation failed ('+v.errs.length+')';
+    return;
+  }
+  box.style.display='none';pill.className='status-pill draft';pill.textContent=mode==='post'?'● Submitting…':'● Validating…';
+  const vb=document.getElementById('validateBtn'),sb=document.getElementById('submitBtn');vb.disabled=sb.disabled=true;
+  const resp=await (mode==='post'?postToFBR(payload()):validateToFBR(payload()));
+  vb.disabled=sb.disabled=false;
+  if(resp.validationResponse&&resp.validationResponse.status==='Valid'){
+    if(mode==='post'){
+      const rec={id:resp.invoiceNumber,payload:payload(),response:resp,env,
+        invoiceType:document.getElementById('invoiceType').value,total:totals().total,
+        buyer:document.getElementById('buyerBusinessName').value,date:document.getElementById('invoiceDate').value,savedAt:new Date().toISOString()};
+      await store.set('invoice:'+resp.invoiceNumber,rec);cleared=rec;renderCleared(rec);
+    }else{
+      pill.className='status-pill ok';pill.textContent='✓ Valid — ready to submit';
+    }
+  }else{
+    pill.className='status-pill err';pill.textContent='● FBR rejected';
+    const vr=resp.validationResponse||{};
+    box.style.display='block';box.innerHTML=`<li><span class="code">${esc(vr.errorCode||vr.statusCode||'ERR')}</span>${esc(vr.error||'Submission failed')}</li>`;
+  }
+}
+
+/* ===== FBR calls (demo simulation; swap for backend proxy to go live) =====
+   Live (must run server-side because FBR blocks browser CORS):
+     fetch(seller.fbrPostUrl, {method:'POST',
+       headers:{'Content-Type':'application/json','Authorization':'Bearer '+seller.fbrToken},
+       body:JSON.stringify(p)}).then(r=>r.json())
+============================================================================ */
+async function postToFBR(p){
+  await wait(800);
+  if(seller.fbrToken&&env==='production') return {validationResponse:{status:'Invalid',statusCode:'01',error:'Live production calls must be proxied through your backend (CORS).'}};
+  const v=validateInvoice();
+  const num=`${p.sellerNTNCNIC||'0000000'}DI${Date.now()}`;
+  return{
+    invoiceNumber:num,dated:now(),
+    validationResponse:{statusCode:'00',status:'Valid',error:'',
+      invoiceStatuses:v.itemStatuses.map(s=>({itemSNo:s.itemSNo,statusCode:'00',status:'Valid',invoiceNo:`${num}-${s.itemSNo}`,errorCode:'',error:''}))}
+  };
+}
+async function validateToFBR(p){
+  await wait(600);
+  const v=validateInvoice();
+  return{dated:now(),validationResponse:{statusCode:'00',status:'Valid',errorCode:null,error:'',
+    invoiceStatuses:v.itemStatuses.map(s=>({itemSNo:s.itemSNo,statusCode:'00',status:'Valid',errorCode:null,error:''}))}};
+}
+
+function renderCleared(rec){
+  const r=rec.response;
+  document.getElementById('clearanceBody').innerHTML=`
+    <div class="cleared">
+      <span class="status-pill ok">✓ Cleared by FBR</span>
+      <div style="margin:4px 0 12px"><span class="stamp">VALIDATED</span></div>
+      <div id="qrcode"></div>
+      <div class="kv">
+        <div><span>FBR Invoice no. (IRN)</span><span class="mono">${esc(r.invoiceNumber)}</span></div>
+        <div><span>Dated</span><span>${esc(r.dated)}</span></div>
+        <div><span>Status</span><span>${esc(r.validationResponse.status)} (${esc(r.validationResponse.statusCode)})</span></div>
+        <div><span>Items cleared</span><span>${r.validationResponse.invoiceStatuses.length}</span></div>
+        <div><span>Environment</span><span style="text-transform:capitalize">${esc(rec.env)}</span></div>
+      </div>
+      <button class="btn gold" onclick="window.print()">Print / download invoice</button>
+      <button class="btn ghost" onclick="resetForm()">Create another</button>
+    </div>`;
+  new QRCode(document.getElementById('qrcode'),{text:r.invoiceNumber,width:128,height:128,colorDark:'#01371a',colorLight:'#fff'}); // spec: v2.0 25x25, ~1in
+}
+function resetForm(){
+  ['buyerNTNCNIC','buyerBusinessName','buyerAddress','invoiceRefNo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('buyerRegType').value='Registered';document.getElementById('invoiceType').value='Sale Invoice';
+  document.getElementById('scenarioId').value='';clearRegStatus();onBuyerRegChange(false);onTypeChange();
+  items=[];cleared=null;
+  document.getElementById('clearanceBody').innerHTML=`
+    <span class="status-pill draft" id="statusPill">● Draft — not submitted</span>
+    <div class="json-box mono" id="jsonPreview"></div>
+    <ul class="field-errs" id="fieldErrs"></ul>
+    <button class="btn ghost" id="validateBtn" onclick="run('validate')">Validate (dry run)</button>
+    <button class="btn primary" id="submitBtn" onclick="run('post')">Submit &amp; get invoice no.</button>
+    <button class="btn ghost" onclick="resetForm()" style="margin-top:6px;">Clear form</button>`;
+  addItem();
+}
+
+/* ===== seller ===== */
+async function saveSeller(){
+  const g=id=>document.getElementById(id).value.trim();
+  seller={sellerNTNCNIC:g('sellerNTNCNIC'),sellerBusinessName:g('sellerBusinessName'),sellerProvince:g('sellerProvince'),
+    sellerAddress:g('sellerAddress'),sellerActivity:g('sellerActivity'),fbrToken:g('fbrToken'),
+    fbrPostUrl:g('fbrPostUrl'),fbrValidateUrl:g('fbrValidateUrl')};
+  await store.set('seller:profile',seller);refreshWho();buildPreview();
+  const m=document.getElementById('savedMsg');m.textContent='✓ Saved';setTimeout(()=>m.textContent='',2000);
+}
+
+/* ===== ledger ===== */
+async function getInvoices(){const keys=await store.list('invoice:');const r=[];for(const k of keys){const v=await store.get(k);if(v)r.push(v);}return r.sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));}
+async function renderLedger(){
+  const recs=await getInvoices(),wrap=document.getElementById('ledgerWrap');
+  if(!recs.length){wrap.innerHTML=`<div class="card"><div class="empty">No invoices yet. Submitted invoices appear here.</div></div>`;return;}
+  wrap.innerHTML=`<table class="ledger"><thead><tr><th>FBR invoice no.</th><th>Type</th><th>Buyer</th><th>Date</th><th style="text-align:right">Total (PKR)</th><th>Env</th><th>Status</th></tr></thead><tbody>${recs.map(r=>`
+    <tr class="clickable" onclick="viewInvoice('${r.id}')"><td class="mono" style="font-size:12px">${esc(r.id)}</td><td>${esc(r.invoiceType||'Sale Invoice')}</td><td>${esc(r.buyer||'—')}</td><td>${esc(r.date||'—')}</td><td class="num" style="text-align:right;font-weight:600">${fmt(r.total||0)}</td><td style="text-transform:capitalize">${esc(r.env)}</td><td><span class="badge ok">Cleared</span></td></tr>`).join('')}</tbody></table>`;
+}
+async function viewInvoice(id){
+  const rec=await store.get('invoice:'+id);if(!rec)return;cleared=rec;const p=rec.payload,s=(i,v)=>document.getElementById(i).value=v||'';
+  s('invoiceType',p.invoiceType);s('invoiceDate',p.invoiceDate);s('buyerNTNCNIC',p.buyerNTNCNIC);s('buyerBusinessName',p.buyerBusinessName);
+  s('buyerProvince',p.buyerProvince);s('buyerAddress',p.buyerAddress);s('buyerRegType',p.buyerRegistrationType);s('invoiceRefNo',p.invoiceRefNo);
+  items=p.items.map((it,i)=>({id:'it'+i,hsCode:it.hsCode,desc:it.productDescription,saleType:it.saleType,uom:it.uoM,
+    qty:it.quantity,price:it.quantity?r2((it.valueSalesExcludingST+(it.discount||0))/it.quantity):0,rate:it.rate,discount:it.discount,
+    furtherTax:it.furtherTax,extraTax:it.extraTax,fedPayable:it.fedPayable,stWithheld:it.salesTaxWithheldAtSource,fixedValue:it.fixedNotifiedValueOrRetailPrice,sroSchedule:it.sroScheduleNo,sroItemSerial:it.sroItemSerialNo}));
+  renderItems();showTab('create');renderCleared(rec);
+}
+
+/* ===== dashboard ===== */
+function setPeriod(p){period=p;[...document.getElementById('periodSeg').children].forEach((b,i)=>b.classList.toggle('on',['daily','monthly','quarterly','yearly'][i]===p));renderDash();}
+async function renderDash(){
+  const recs=await getInvoices();
+  document.getElementById('dTotal').textContent=recs.length;
+  document.getElementById('dSale').textContent=recs.filter(r=>(r.invoiceType||'Sale Invoice')!=='Debit Note').length;
+  document.getElementById('dDebit').textContent=recs.filter(r=>r.invoiceType==='Debit Note').length;
+  const groups={},keyFn=d=>{const dt=new Date(d||Date.now());
+    if(period==='daily')return dt.toISOString().slice(0,10);
+    if(period==='monthly')return dt.toISOString().slice(0,7);
+    if(period==='quarterly')return dt.getFullYear()+'-Q'+(Math.floor(dt.getMonth()/3)+1);
+    return String(dt.getFullYear());};
+  recs.forEach(r=>{const k=keyFn(r.date);groups[k]=(groups[k]||0)+(r.total||0);});
+  const keys=Object.keys(groups).sort().slice(-12),max=Math.max(1,...keys.map(k=>groups[k]));
+  document.getElementById('chartBars').innerHTML=keys.length?keys.map(k=>`<div class="b" style="height:${Math.max(3,groups[k]/max*180)}px"><span>${shortNum(groups[k])}</span></div>`).join(''):'<div style="color:var(--faint);margin:auto">No data yet</div>';
+  document.getElementById('chartX').innerHTML=keys.map(k=>`<div>${esc(k)}</div>`).join('');
+}
+
+/* ===== helpers ===== */
+function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function r2(n){return Math.round((Number(n)+Number.EPSILON)*100)/100||0;}
+function fmt(n){return (Number(n)||0).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function shortNum(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));}
+function now(){return new Date().toISOString().replace('T',' ').slice(0,19);}
+function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+</script>
+</body>
+</html>
