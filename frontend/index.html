@@ -718,111 +718,66 @@ async function run(mode){
        headers:{'Content-Type':'application/json','Authorization':'Bearer '+seller.fbrToken},
        body:JSON.stringify(p)}).then(r=>r.json())
 ============================================================================ */
-async function postToFBR(p){
-  await wait(800);
-  if(seller.fbrToken&&env==='production') return {validationResponse:{status:'Invalid',statusCode:'01',error:'Live production calls must be proxied through your backend (CORS).'}};
-  const v=validateInvoice();
-  const num=`${p.sellerNTNCNIC||'0000000'}DI${Date.now()}`;
-  return{
-    invoiceNumber:num,dated:now(),
-    validationResponse:{statusCode:'00',status:'Valid',error:'',
-      invoiceStatuses:v.itemStatuses.map(s=>({itemSNo:s.itemSNo,statusCode:'00',status:'Valid',invoiceNo:`${num}-${s.itemSNo}`,errorCode:'',error:''}))}
+async function postToFBR(data){
+
+  const response = await fetch(
+
+    "YOUR-8000-URL/invoice",
+
+    {
+
+      method:"POST",
+
+      headers:{
+
+        "Content-Type":"application/json"
+
+      },
+
+      body:JSON.stringify(data)
+
+    }
+
+  );
+
+  const result = await response.json();
+
+  return {
+
+    invoiceNumber: result.invoice_no,
+
+    dated: new Date().toLocaleString(),
+
+    validationResponse:{
+
+      statusCode:'00',
+
+      status:'Valid',
+
+      error:'',
+
+      invoiceStatuses:[
+
+        {
+
+          itemSNo:1,
+
+          statusCode:'00',
+
+          status:'Valid',
+
+          invoiceNo:result.invoice_no,
+
+          errorCode:'',
+
+          error:''
+
+        }
+
+      ]
+
+    }
+
   };
-}
-async function validateToFBR(p){
-  await wait(600);
-  const v=validateInvoice();
-  return{dated:now(),validationResponse:{statusCode:'00',status:'Valid',errorCode:null,error:'',
-    invoiceStatuses:v.itemStatuses.map(s=>({itemSNo:s.itemSNo,statusCode:'00',status:'Valid',errorCode:null,error:''}))}};
-}
 
-function renderCleared(rec){
-  const r=rec.response;
-  document.getElementById('clearanceBody').innerHTML=`
-    <div class="cleared">
-      <span class="status-pill ok">✓ Cleared by FBR</span>
-      <div style="margin:4px 0 12px"><span class="stamp">VALIDATED</span></div>
-      <div id="qrcode"></div>
-      <div class="kv">
-        <div><span>FBR Invoice no. (IRN)</span><span class="mono">${esc(r.invoiceNumber)}</span></div>
-        <div><span>Dated</span><span>${esc(r.dated)}</span></div>
-        <div><span>Status</span><span>${esc(r.validationResponse.status)} (${esc(r.validationResponse.statusCode)})</span></div>
-        <div><span>Items cleared</span><span>${r.validationResponse.invoiceStatuses.length}</span></div>
-        <div><span>Environment</span><span style="text-transform:capitalize">${esc(rec.env)}</span></div>
-      </div>
-      <button class="btn gold" onclick="window.print()">Print / download invoice</button>
-      <button class="btn ghost" onclick="resetForm()">Create another</button>
-    </div>`;
-  new QRCode(document.getElementById('qrcode'),{text:r.invoiceNumber,width:128,height:128,colorDark:'#01371a',colorLight:'#fff'}); // spec: v2.0 25x25, ~1in
 }
-function resetForm(){
-  ['buyerNTNCNIC','buyerBusinessName','buyerAddress','invoiceRefNo'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('buyerRegType').value='Registered';document.getElementById('invoiceType').value='Sale Invoice';
-  document.getElementById('scenarioId').value='';clearRegStatus();onBuyerRegChange(false);onTypeChange();
-  items=[];cleared=null;
-  document.getElementById('clearanceBody').innerHTML=`
-    <span class="status-pill draft" id="statusPill">● Draft — not submitted</span>
-    <div class="json-box mono" id="jsonPreview"></div>
-    <ul class="field-errs" id="fieldErrs"></ul>
-    <button class="btn ghost" id="validateBtn" onclick="run('validate')">Validate (dry run)</button>
-    <button class="btn primary" id="submitBtn" onclick="run('post')">Submit &amp; get invoice no.</button>
-    <button class="btn ghost" onclick="resetForm()" style="margin-top:6px;">Clear form</button>`;
-  addItem();
-}
-
-/* ===== seller ===== */
-async function saveSeller(){
-  const g=id=>document.getElementById(id).value.trim();
-  seller={sellerNTNCNIC:g('sellerNTNCNIC'),sellerBusinessName:g('sellerBusinessName'),sellerProvince:g('sellerProvince'),
-    sellerAddress:g('sellerAddress'),sellerActivity:g('sellerActivity'),fbrToken:g('fbrToken'),
-    fbrPostUrl:g('fbrPostUrl'),fbrValidateUrl:g('fbrValidateUrl')};
-  await store.set('seller:profile',seller);refreshWho();buildPreview();
-  const m=document.getElementById('savedMsg');m.textContent='✓ Saved';setTimeout(()=>m.textContent='',2000);
-}
-
-/* ===== ledger ===== */
-async function getInvoices(){const keys=await store.list('invoice:');const r=[];for(const k of keys){const v=await store.get(k);if(v)r.push(v);}return r.sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));}
-async function renderLedger(){
-  const recs=await getInvoices(),wrap=document.getElementById('ledgerWrap');
-  if(!recs.length){wrap.innerHTML=`<div class="card"><div class="empty">No invoices yet. Submitted invoices appear here.</div></div>`;return;}
-  wrap.innerHTML=`<table class="ledger"><thead><tr><th>FBR invoice no.</th><th>Type</th><th>Buyer</th><th>Date</th><th style="text-align:right">Total (PKR)</th><th>Env</th><th>Status</th></tr></thead><tbody>${recs.map(r=>`
-    <tr class="clickable" onclick="viewInvoice('${r.id}')"><td class="mono" style="font-size:12px">${esc(r.id)}</td><td>${esc(r.invoiceType||'Sale Invoice')}</td><td>${esc(r.buyer||'—')}</td><td>${esc(r.date||'—')}</td><td class="num" style="text-align:right;font-weight:600">${fmt(r.total||0)}</td><td style="text-transform:capitalize">${esc(r.env)}</td><td><span class="badge ok">Cleared</span></td></tr>`).join('')}</tbody></table>`;
-}
-async function viewInvoice(id){
-  const rec=await store.get('invoice:'+id);if(!rec)return;cleared=rec;const p=rec.payload,s=(i,v)=>document.getElementById(i).value=v||'';
-  s('invoiceType',p.invoiceType);s('invoiceDate',p.invoiceDate);s('buyerNTNCNIC',p.buyerNTNCNIC);s('buyerBusinessName',p.buyerBusinessName);
-  s('buyerProvince',p.buyerProvince);s('buyerAddress',p.buyerAddress);s('buyerRegType',p.buyerRegistrationType);s('invoiceRefNo',p.invoiceRefNo);
-  items=p.items.map((it,i)=>({id:'it'+i,hsCode:it.hsCode,desc:it.productDescription,saleType:it.saleType,uom:it.uoM,
-    qty:it.quantity,price:it.quantity?r2((it.valueSalesExcludingST+(it.discount||0))/it.quantity):0,rate:it.rate,discount:it.discount,
-    furtherTax:it.furtherTax,extraTax:it.extraTax,fedPayable:it.fedPayable,stWithheld:it.salesTaxWithheldAtSource,fixedValue:it.fixedNotifiedValueOrRetailPrice,sroSchedule:it.sroScheduleNo,sroItemSerial:it.sroItemSerialNo}));
-  renderItems();showTab('create');renderCleared(rec);
-}
-
-/* ===== dashboard ===== */
-function setPeriod(p){period=p;[...document.getElementById('periodSeg').children].forEach((b,i)=>b.classList.toggle('on',['daily','monthly','quarterly','yearly'][i]===p));renderDash();}
-async function renderDash(){
-  const recs=await getInvoices();
-  document.getElementById('dTotal').textContent=recs.length;
-  document.getElementById('dSale').textContent=recs.filter(r=>(r.invoiceType||'Sale Invoice')!=='Debit Note').length;
-  document.getElementById('dDebit').textContent=recs.filter(r=>r.invoiceType==='Debit Note').length;
-  const groups={},keyFn=d=>{const dt=new Date(d||Date.now());
-    if(period==='daily')return dt.toISOString().slice(0,10);
-    if(period==='monthly')return dt.toISOString().slice(0,7);
-    if(period==='quarterly')return dt.getFullYear()+'-Q'+(Math.floor(dt.getMonth()/3)+1);
-    return String(dt.getFullYear());};
-  recs.forEach(r=>{const k=keyFn(r.date);groups[k]=(groups[k]||0)+(r.total||0);});
-  const keys=Object.keys(groups).sort().slice(-12),max=Math.max(1,...keys.map(k=>groups[k]));
-  document.getElementById('chartBars').innerHTML=keys.length?keys.map(k=>`<div class="b" style="height:${Math.max(3,groups[k]/max*180)}px"><span>${shortNum(groups[k])}</span></div>`).join(''):'<div style="color:var(--faint);margin:auto">No data yet</div>';
-  document.getElementById('chartX').innerHTML=keys.map(k=>`<div>${esc(k)}</div>`).join('');
-}
-
-/* ===== helpers ===== */
-function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
-function r2(n){return Math.round((Number(n)+Number.EPSILON)*100)/100||0;}
-function fmt(n){return (Number(n)||0).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});}
-function shortNum(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));}
-function now(){return new Date().toISOString().replace('T',' ').slice(0,19);}
-function wait(ms){return new Promise(r=>setTimeout(r,ms));}
-</script>
-</body>
-</html>
